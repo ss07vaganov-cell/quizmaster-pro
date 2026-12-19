@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizMaster - Конструктор тестов</title>
+    <style>
+        :root {
+            --primary: #ff6f00;
+            --primary-hover: #e65100;
+            --primary-light: #fff3e0;
+            --bg: #f5f7fa;
+            --sidebar-bg: #1a1a2e;
+            --text: #21201f;
+            --gray: #999999;
+            --border: #e0e0e0;
+            --success: #4caf50;
+            --danger: #f44336;
+            --card-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
+        body { background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+        /* ЛЕВАЯ ПАНЕЛЬ */
+        .sidebar {
+            width: 260px;
+            background: var(--sidebar-bg);
+            color: white;
+            padding: 24px 0;
+            position: fixed;
+            height: 100vh;
+            left: 0;
+            top: 0;
+            z-index: 100;
+            overflow-y: auto;
+        }
+        .sidebar-logo { 
+            padding: 0 24px 24px; 
+            font-size: 20px; 
+            font-weight: 800; 
+            border-bottom: 1px solid rgba(255,255,255,0.1); 
+            margin-bottom: 16px; 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+        }
+        .sidebar-logo .logo-icon { 
+            width: 40px; height: 40px; 
+            background: linear-gradient(135deg, #ff6f00, #ff9800); 
+            border-radius: 10px; 
+            display: flex; align-items: center; justify-content: center; 
+            font-size: 22px;
+        }
+        .menu-item { 
+            padding: 14px 24px; 
+            cursor: pointer; 
+            display: flex; 
+            align-items: center; 
+            gap: 12px; 
+            color: #aaa; 
+            transition: all 0.2s; 
+            font-size: 14px; 
+            font-weight: 500;
+            border-left: 3px solid transparent;
+        }
+        .menu-item:hover, .menu-item.active { 
+            background: rgba(255,255,255,0.1); 
+            color: white; 
+            border-left-color: var(--primary); 
+        }
+        .menu-section { 
+            margin-top: 20px; 
+            border-top: 1px solid rgba(255,255,255,0.1); 
+            padding-top: 10px; 
+        }
+        .menu-section-title { 
+            padding: 8px 24px; 
+            font-size: 11px; 
+            text-transform: uppercase; 
+            color: #666; 
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+
+        /* ОСНОВНОЙ КОНТЕНТ */
+        .main { 
+            flex: 1; 
+            margin-left: 260px;
+            min-height: 100vh;
+        }
+
+        /* ШАПКА */
+        header { 
+            background: white; 
+            padding: 16px 32px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); 
+            position: sticky; 
+            top: 0; 
+            z-index: 90; 
+        }
+        .page-title { font-size: 22px; font-weight: 800; }
+        .header-actions { display: flex; align-items: center; gap: 16px; }
+        .user-badge { 
+            background: #e8f5e9; 
+            color: #2e7d32; 
+            padding: 6px 14px; 
+            border-radius: 20px; 
+            font-size: 13px; 
+            font-weight: 700; 
+            display: flex; 
+            align-items: center; 
+            gap: 6px; 
+        }
+        .user-badge::before { 
+            content: ''; 
+            width: 8px; height: 8px; 
+            background: #2e7d32; 
+            border-radius: 50%; 
+        }
+
+        /* КОНТЕНТ */
+        .content { padding: 32px; max-width: 1200px; }
+        .page { display: none; animation: fadeIn 0.3s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* КАРТОЧКИ СТАТИСТИКИ */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 32px; }
+        .stat-card { 
+            background: white; 
+            padding: 24px; 
+            border-radius: 12px; 
+            box-shadow: var(--card-shadow);
+            border-left: 4px solid var(--primary);
+        }
+        .stat-label { font-size: 13px; color: var(--gray); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-value { font-size: 32px; font-weight: 900; color: var(--text); }
+        .stat-change { font-size: 12px; color: var(--success); margin-top: 4px; }
+
+        /* КНОПКИ */
+        .btn { 
+            padding: 12px 24px; 
+            border: none; 
+            border-radius: 8px; 
+            font-weight: 700; 
+            cursor: pointer; 
+            transition: all 0.2s; 
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(255,111,0,0.3); }
+        .btn-secondary { background: #f5f5f5; color: var(--text); }
+        .btn-secondary:hover { background: #eee; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-danger:hover { background: #d32f2f; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+        .btn-ghost:hover { background: #f5f5f5; }
+
+        /* СПИСОК ТЕСТОВ */
+        .tests-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+        .test-card { 
+            background: white; 
+            border-radius: 12px; 
+            padding: 24px; 
+            box-shadow: var(--card-shadow);
+            transition: all 0.2s;
+            border: 1px solid transparent;
+            cursor: pointer;
+        }
+        .test-card:hover { transform: translateY(-4px); border-color: var(--primary); box-shadow: 0 8px 24px rgba(255,111,0,0.15); }
+        .test-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px; }
+        .test-icon { 
+            width: 48px; height: 48px; 
+            background: var(--primary-light); 
+            border-radius: 12px; 
+            display: flex; align-items: center; justify-content: center; 
+            font-size: 24px;
+        }
+        .test-status { 
+            padding: 4px 10px; 
+            border-radius: 12px; 
+            font-size: 11px; 
+            font-weight: 700;
+        }
+        .status-published { background: #e8f5e9; color: #2e7d32; }
+        .status-draft { background: #fff3e0; color: #f57c00; }
+        .test-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+        .test-desc { font-size: 14px; color: var(--gray); margin-bottom: 16px; line-height: 1.5; }
+        .test-meta { display: flex; gap: 16px; font-size: 13px; color: var(--gray); padding-top: 16px; border-top: 1px solid #f0f0f0; }
+        .test-meta span { display: flex; align-items: center; gap: 4px; }
+
+        /* СОЗДАНИЕ ТЕСТА */
+        .form-card { 
+            background: white; 
+            border-radius: 12px; 
+            padding: 32px; 
+            box-shadow: var(--card-shadow);
+            margin-bottom: 20px;
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+        .form-input, .form-textarea, .form-select { 
+            width: 100%; 
+            padding: 12px 16px; 
+            border: 1px solid var(--border); 
+            border-radius: 8px; 
+            font-size: 14px; 
+            outline: none; 
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .form-input:focus, .form-textarea:focus, .form-select:focus { 
+            border-color: var(--primary); 
+            box-shadow: 0 0 0 3px rgba(255,111,0,0.1);
+        }
+        .form-textarea { resize: vertical; min-height: 100px; }
+
+        /* ВОПРОСЫ В КОНСТРУКТОРЕ */
+        .question-card { 
+            background: white; 
+            border-radius: 12px; 
+            padding: 24px; 
+            box-shadow: var(--card-shadow);
+            margin-bottom: 16px;
+            border-left: 4px solid var(--primary);
+        }
+        .question-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .question-number { 
+            background: var(--primary); 
+            color: white; 
+            width: 32px; height: 32px; 
+            border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; 
+            font-weight: 700;
+            font-size: 14px;
+        }
+        .question-type { 
+            padding: 4px 12px; 
+            background: #f5f5f5; 
+            border-radius: 12px; 
+            font-size: 12px; 
+            font-weight: 600;
+            color: var(--gray);
+        }
+        .option-item { 
+            display: flex; 
+            align-items: center; 
+            gap: 12px; 
+            padding: 12px; 
+            background: #f8f9fa; 
+            border-radius: 8px; 
+            margin-bottom: 8px;
+        }
+        .option-item input[type="text"] { 
+            flex: 1; 
+            padding: 8px 12px; 
+            border: 1px solid var(--border); 
+            border-radius: 6px; 
+            font-size: 14px;
+            outline: none;
+        }
+        .option-item input[type="text"]:focus { border-color: var(--primary); }
+        .option-radio { width: 20px; height: 20px; cursor: pointer; accent-color: var(--primary); }
+        .remove-option { 
+            color: var(--danger); 
+            cursor: pointer; 
+            font-size: 18px; 
+            opacity: 0.6;
+            transition: opacity 0.2s;
+        }
+        .remove-option:hover { opacity: 1; }
+
+        /* ПРОХОЖДЕНИЕ ТЕСТА */
+        .quiz-container { 
+            max-width: 700px; 
+            margin: 0 auto;
+        }
+        .quiz-progress { 
+            height: 8px; 
+            background: #e0e0e0; 
+            border-radius: 4px; 
+            margin-bottom: 32px;
+            overflow: hidden;
+        }
+        .quiz-progress-bar { 
+            height: 100%; 
+            background: linear-gradient(90deg, var(--primary), #ff9800); 
+            border-radius: 4px; 
+            transition: width 0.4s ease;
+        }
+        .quiz-question-card { 
+            background: white; 
+            border-radius: 16px; 
+            padding: 40px; 
+            box-shadow: var(--card-shadow);
+        }
+        .quiz-q-number { 
+            font-size: 13px; 
+            color: var(--primary); 
+            font-weight: 700; 
+            text-transform: uppercase; 
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+        .quiz-q-text { font-size: 24px; font-weight: 800; margin-bottom: 32px; line-height: 1.4; }
+        .quiz-options { display: flex; flex-direction: column; gap: 12px; }
+        .quiz-option { 
+            padding: 16px 20px; 
+            border: 2px solid var(--border); 
+            border-radius: 12px; 
+            cursor: pointer; 
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 15px;
+        }
+        .quiz-option:hover { border-color: var(--primary); background: var(--primary-light); }
+        .quiz-option.selected { border-color: var(--primary); background: var(--primary-light); font-weight: 600; }
+        .quiz-option input { accent-color: var(--primary); }
+        .quiz-nav { display: flex; justify-content: space-between; margin-top: 24px; gap: 12px; }
+
+        /* РЕЗУЛЬТАТ */
+        .result-card { 
+            background: white; 
+            border-radius: 16px; 
+            padding: 48px; 
+            box-shadow: var(--card-shadow);
+            text-align: center;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .result-icon { font-size: 80px; margin-bottom: 16px; }
+        .result-title { font-size: 32px; font-weight: 900; margin-bottom: 12px; }
+        .result-score { 
+            font-size: 64px; 
+            font-weight: 900; 
+            background: linear-gradient(135deg, var(--primary), #ff9800);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 24px 0;
+        }
+        .result-text { font-size: 16px; color: var(--gray); line-height: 1.6; margin-bottom: 32px; }
+
+        /* СТАТИСТИКА */
+        .stats-table { width: 100%; border-collapse: collapse; background: white; border-radius: 12px; overflow: hidden; box-shadow: var(--card-shadow); }
+        .stats-table th { background: #f8f9fa; padding: 16px; text-align: left; font-weight: 700; font-size: 13px; text-transform: uppercase; color: var(--gray); border-bottom: 2px solid var(--border); }
+        .stats-table td { padding: 16px; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+        .stats-table tr:hover { background: #fafafa; }
+
+        /* TOAST */
+        .toast { 
+            position: fixed; 
+            bottom: 24px; 
+            right: 24px; 
+            background: #333; 
+            color: white; 
+            padding: 14px 24px; 
+            border-radius: 8px; 
+            font-weight: 600; 
+            z-index: 300; 
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease; 
+            box-shadow: 0 4px 16px rgba(0,0,0,0.2); 
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--gray); }
+        .empty-state-icon { font-size: 64px; margin-bottom: 16px; opacity: 0.5; }
+        .empty-state-text { font-size: 18px; margin-bottom: 24px; }
+
+        .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    </style>
+</head>
+<body>
+
+<!-- ЛЕВАЯ ПАНЕЛЬ -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-icon">🧪</div>
+        QuizMaster
+    </div>
+    <div class="menu-item active" onclick="showPage('dashboard', this)">📊 Обзор</div>
+    <div class="menu-item" onclick="showPage('tests', this)">📝 Мои тесты</div>
+    <div class="menu-item" onclick="showPage('create', this)">➕ Создать тест</div>
+    <div class="menu-section">
+        <div class="menu-section-title">Аналитика</div>
+        <div class="menu-item" onclick="showPage('stats', this)">📈 Статистика</div>
+        <div class="menu-item" onclick="showPage('responses', this)">💬 Ответы</div>
+    </div>
+    <div class="menu-section">
+        <div class="menu-section-title">Система</div>
+        <div class="menu-item" onclick="showPage('settings', this)">⚙️ Настройки</div>
+    </div>
+</aside>
+
+<div class="main">
+    <header>
+        <div class="page-title" id="pageTitle">Обзор</div>
+        <div class="header-actions">
+            <span class="user-badge">Администратор</span>
+        </div>
+    </header>
+
+    <div class="content">
+
+        <!-- СТРАНИЦА: ОБЗОР -->
+        <div class="page active" id="page-dashboard">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Всего тестов</div>
+                    <div class="stat-value" id="statTests">3</div>
+                    <div class="stat-change">+1 за неделю</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Прохождений</div>
+                    <div class="stat-value" id="statPasses">47</div>
+                    <div class="stat-change">+12 за неделю</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Средний балл</div>
+                    <div class="stat-value">78%</div>
+                    <div class="stat-change">+5% к прошлому месяцу</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Активных сегодня</div>
+                    <div class="stat-value">8</div>
+                    <div class="stat-change">Онлайн сейчас</div>
+                </div>
+            </div>
+
+            <div class="header-bar">
+                <h2 style="font-size: 22px; font-weight: 800;">Популярные тесты</h2>
+                <button class="btn btn-primary" onclick="showPage('create', document.querySelectorAll('.menu-item')[2])">➕ Создать тест</button>
+            </div>
+
+            <div class="tests-grid" id="dashboardTests"></div>
+        </div>
+
+        <!-- СТРАНИЦА: МОИ ТЕСТЫ -->
+        <div class="page" id="page-tests">
+            <div class="header-bar">
+                <h2 style="font-size: 22px; font-weight: 800;">Все тесты</h2>
+                <button class="btn btn-primary" onclick="showPage('create', document.querySelectorAll('.menu-item')[2])">➕ Новый тест</button>
+            </div>
+            <div class="tests-grid" id="allTests"></div>
+        </div>
+
+        <!-- СТРАНИЦА: СОЗДАТЬ ТЕСТ -->
+        <div class="page" id="page-create">
+            <div class="form-card">
+                <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 24px;">📝 Создание нового теста</h2>
+                
+                <div class="form-group">
+                    <label class="form-label">Название теста</label>
+                    <input type="text" class="form-input" id="testTitle" placeholder="Например: Какой ты программист?">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Описание</label>
+                    <textarea class="form-textarea" id="testDesc" placeholder="Краткое описание теста для участников..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Иконка</label>
+                    <select class="form-select" id="testIcon">
+                        <option value="🧪">🧪 Наука</option>
+                        <option value="🎯">🎯 Бизнес</option>
+                        <option value="💻">💻 IT</option>
+                        <option value="🎨">🎨 Творчество</option>
+                        <option value="📚">📚 Образование</option>
+                        <option value="🏆">🏆 Спорт</option>
+                        <option value="🎭">🎭 Психология</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="header-bar" style="margin-top: 24px;">
+                <h2 style="font-size: 22px; font-weight: 800;">Вопросы</h2>
+                <button class="btn btn-primary" onclick="addQuestion()">➕ Добавить вопрос</button>
+            </div>
+
+            <div id="questionsList"></div>
+
+            <div style="display: flex; gap: 12px; margin-top: 24px;">
+                <button class="btn btn-primary" onclick="saveTest()">💾 Сохранить тест</button>
+                <button class="btn btn-ghost" onclick="previewTest()">👁 Предпросмотр</button>
+                <button class="btn btn-secondary" onclick="clearForm()">🗑 Очистить</button>
+            </div>
+        </div>
+
+        <!-- СТРАНИЦА: ПРОХОЖДЕНИЕ ТЕСТА -->
+        <div class="page" id="page-quiz">
+            <div class="quiz-container">
+                <div class="quiz-progress">
+                    <div class="quiz-progress-bar" id="quizProgress" style="width: 0%"></div>
+                </div>
+                <div id="quizContent"></div>
+            </div>
+        </div>
+
+        <!-- СТРАНИЦА: РЕЗУЛЬТАТ -->
+        <div class="page" id="page-result">
+            <div class="result-card" id="resultContent"></div>
+        </div>
+
+        <!-- СТРАНИЦА: СТАТИСТИКА -->
+        <div class="page" id="page-stats">
+            <h2 style="font-size: 22px; font-weight: 800; margin-bottom: 24px;">📈 Статистика прохождений</h2>
+            <table class="stats-table">
+                <thead>
+                    <tr>
+                        <th>Тест</th>
+                        <th>Прохождений</th>
+                        <th>Средний балл</th>
+                        <th>Последнее прохождение</th>
+                    </tr>
+                </thead>
+                <tbody id="statsBody"></tbody>
+            </table>
+        </div>
+
+        <!-- СТРАНИЦА: ОТВЕТЫ -->
+        <div class="page" id="page-responses">
+            <h2 style="font-size: 22px; font-weight: 800; margin-bottom: 24px;">💬 Последние ответы</h2>
+            <table class="stats-table">
+                <thead>
+                    <tr>
+                        <th>Пользователь</th>
+                        <th>Тест</th>
+                        <th>Результат</th>
+                        <th>Дата</th>
+                    </tr>
+                </thead>
+                <tbody id="responsesBody"></tbody>
+            </table>
+        </div>
+
+        <!-- СТРАНИЦА: НАСТРОЙКИ -->
+        <div class="page" id="page-settings">
+            <div class="form-card">
+                <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 24px;">⚙️ Настройки</h2>
+                <div class="form-group">
+                    <label class="form-label">Название платформы</label>
+                    <input type="text" class="form-input" value="QuizMaster">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email для уведомлений</label>
+                    <input type="email" class="form-input" value="admin@quizmaster.ru">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Язык по умолчанию</label>
+                    <select class="form-select">
+                        <option>Русский</option>
+                        <option>English</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" onclick="showToast('✅ Настройки сохранены')">Сохранить изменения</button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ДАННЫЕ
+let tests = [
+    {
+        id: 1,
+        title: "Какой ты покупатель?",
+        desc: "Узнай свой стиль шопинга и получи персональные рекомендации",
+        icon: "🎯",
+        status: "published",
+        questions: 5,
+        passes: 23,
+        questionsList: [
+            {text: "Что важнее при покупке?", type: "single", options: ["Цена", "Качество", "Бренд", "Отзывы"]},
+            {text: "Как часто покупаешь онлайн?", type: "single", options: ["Каждый день", "Раз в неделю", "Раз в месяц", "Редко"]},
+            {text: "Твой бюджет на гаджет?", type: "single", options: ["До 1000₽", "1000-3000₽", "3000-10000₽", "Без ограничений"]},
+            {text: "Читаешь отзывы перед покупкой?", type: "single", options: ["Всегда", "Часто", "Иногда", "Никогда"]},
+            {text: "Что делаешь со скидками?", type: "single", options: ["Скупаю всё", "Только нужное", "Игнорирую", "Жду лучших"]}
+        ],
+        results: [
+            {min: 0, max: 2, title: "💰 Экономный шопер", text: "Ты внимательно считаешь каждую копейку и всегда ищешь лучшую цену!"},
+            {min: 3, max: 4, title: "⚖️ Рациональный покупатель", text: "Ты взвешиваешь все за и против перед покупкой."},
+            {min: 5, max: 5, title: "🔥 Импульсивный шопоголик", text: "Ты любишь спонтанные покупки и не можешь устоять перед скидками!"}
+        ]
+    },
+    {
+        id: 2,
+        title: "Уровень английского",
+        desc: "Проверь свой уровень владения английским языком за 5 минут",
+        icon: "📚",
+        status: "published",
+        questions: 4,
+        passes: 18,
+        questionsList: [
+            {text: "Как будет 'кошка' по-английски?", type: "single", options: ["Dog", "Cat", "Bird", "Fish"]},
+            {text: "Выбери правильный перевод: 'I am a student'", type: "single", options: ["Я учитель", "Я студент", "Я врач", "Я инженер"]},
+            {text: "Какое слово лишнее?", type: "single", options: ["Apple", "Banana", "Carrot", "Orange"]},
+            {text: "Переведи: 'Good morning'", type: "single", options: ["Добрый вечер", "Доброе утро", "Доброй ночи", "Привет"]}
+        ],
+        results: [
+            {min: 0, max: 1, title: "🌱 Beginner (A1)", text: "Ты только начинаешь изучать английский. Впереди большой путь!"},
+            {min: 2, max: 3, title: "📖 Elementary (A2-B1)", text: "У тебя есть базовые знания, но нужно больше практики."},
+            {min: 4, max: 4, title: "🎓 Advanced (B2-C1)", text: "Отличный уровень! Ты свободно владеешь английским."}
+        ]
+    },
+    {
+        id: 3,
+        title: "Какой ты лидер?",
+        desc: "Психологический тест на определение стиля руководства",
+        icon: "🎭",
+        status: "draft",
+        questions: 3,
+        passes: 6,
+        questionsList: [
+            {text: "Как ты принимаешь решения?", type: "single", options: ["Сам быстро", "Советуюсь с командой", "Анализирую долго", "Делегирую"]},
+            {text: "Твой стиль общения?", type: "single", options: ["Директивный", "Демократичный", "Партнерский", "Наблюдательный"]},
+            {text: "Что важнее в команде?", type: "single", options: ["Результат", "Атмосфера", "Процесс", "Инновации"]}
+        ],
+        results: [
+            {min: 0, max: 1, title: "🦁 Авторитарный лидер", text: "Ты принимаешь решения быстро и твердо ведешь команду к цели."},
+            {min: 2, max: 3, title: "🤝 Демократичный лидер", text: "Ты ценишь мнение команды и принимаешь решения совместно."}
+        ]
+    }
+];
+
+let currentTest = null;
+let currentQuestion = 0;
+let answers = [];
+let newQuestions = [];
+let nextTestId = 4;
+
+// НАВИГАЦИЯ
+function showPage(pageId, menuItem) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + pageId).classList.add('active');
+    
+    document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+    if (menuItem) menuItem.classList.add('active');
+    
+    const titles = {
+        'dashboard': 'Обзор',
+        'tests': 'Мои тесты',
+        'create': 'Создать тест',
+        'quiz': 'Прохождение теста',
+        'result': 'Результат',
+        'stats': 'Статистика',
+        'responses': 'Ответы',
+        'settings': 'Настройки'
+    };
+    document.getElementById('pageTitle').textContent = titles[pageId] || 'Обзор';
+    
+    if (pageId === 'dashboard') renderDashboard();
+    if (pageId === 'tests') renderAllTests();
+    if (pageId === 'stats') renderStats();
+    if (pageId === 'responses') renderResponses();
+    
+    window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+// РЕНДЕР КАРТОЧКИ ТЕСТА
+function renderTestCard(test, showActions = false) {
+    return `
+        <div class="test-card" onclick="startTest(${test.id})">
+            <div class="test-header">
+                <div class="test-icon">${test.icon}</div>
+                <span class="test-status status-${test.status}">${test.status === 'published' ? 'Опубликован' : 'Черновик'}</span>
+            </div>
+            <div class="test-title">${test.title}</div>
+            <div class="test-desc">${test.desc}</div>
+            <div class="test-meta">
+                <span>❓ ${test.questions} вопросов</span>
+                <span>👥 ${test.passes} прохождений</span>
+            </div>
+        </div>
+    `;
+}
+
+function renderDashboard() {
+    const container = document.getElementById('dashboardTests');
+    const published = tests.filter(t => t.status === 'published').slice(0, 3);
+    container.innerHTML = published.map(t => renderTestCard(t)).join('');
+    document.getElementById('statTests').textContent = tests.length;
+    document.getElementById('statPasses').textContent = tests.reduce((s, t) => s + t.passes, 0);
+}
+
+function renderAllTests() {
+    const container = document.getElementById('allTests');
+    container.innerHTML = tests.length ? tests.map(t => renderTestCard(t)).join('') : 
+        '<div class="empty-state"><div class="empty-state-icon">📝</div><div class="empty-state-text">У вас пока нет тестов</div><button class="btn btn-primary" onclick="showPage(\'create\', document.querySelectorAll(\'.menu-item\')[2])">Создать первый тест</button></div>';
+}
+
+// СОЗДАНИЕ ТЕСТА
+function addQuestion() {
+    const num = newQuestions.length + 1;
+    newQuestions.push({
+        text: '',
+        type: 'single',
+        options: ['', '', '']
+    });
+    renderQuestions();
+}
+
+function renderQuestions() {
+    const container = document.getElementById('questionsList');
+    container.innerHTML = newQuestions.map((q, idx) => `
+        <div class="question-card">
+            <div class="question-header">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div class="question-number">${idx + 1}</div>
+                    <span class="question-type">${q.type === 'single' ? 'Один вариант' : q.type === 'multi' ? 'Несколько вариантов' : 'Текст'}</span>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <select class="form-select" style="width: auto; padding: 6px 12px; font-size: 13px;" onchange="changeQuestionType(${idx}, this.value)">
+                        <option value="single" ${q.type === 'single' ? 'selected' : ''}>Один вариант</option>
+                        <option value="multi" ${q.type === 'multi' ? 'selected' : ''}>Несколько вариантов</option>
+                    </select>
+                    <button class="btn btn-danger" style="padding: 6px 12px; font-size: 12px;" onclick="removeQuestion(${idx})">🗑</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Текст вопроса</label>
+                <input type="text" class="form-input" placeholder="Введите вопрос..." value="${q.text}" oninput="updateQuestionText(${idx}, this.value)">
+            </div>
+            <label class="form-label">Варианты ответов</label>
+            ${q.options.map((opt, optIdx) => `
+                <div class="option-item">
+                    <input type="${q.type === 'single' ? 'radio' : 'checkbox'}" class="option-radio" name="q${idx}">
+                    <input type="text" placeholder="Вариант ${optIdx + 1}" value="${opt}" oninput="updateOption(${idx}, ${optIdx}, this.value)">
+                    <span class="remove-option" onclick="removeOption(${idx}, ${optIdx})">✕</span>
+                </div>
+            `).join('')}
+            <button class="btn btn-ghost" style="margin-top: 8px; font-size: 13px; padding: 8px 16px;" onclick="addOption(${idx})">+ Добавить вариант</button>
+        </div>
+    `).join('');
+}
+
+function updateQuestionText(idx, text) { newQuestions[idx].text = text; }
+function changeQuestionType(idx, type) { newQuestions[idx].type = type; renderQuestions(); }
+function updateOption(qIdx, optIdx, value) { newQuestions[qIdx].options[optIdx] = value; }
+
+function addOption(qIdx) {
+    newQuestions[qIdx].options.push('');
+    renderQuestions();
+}
+
+function removeOption(qIdx, optIdx) {
+    if (newQuestions[qIdx].options.length > 2) {
+        newQuestions[qIdx].options.splice(optIdx, 1);
+        renderQuestions();
+    } else {
+        showToast('⚠️ Минимум 2 варианта ответа');
+    }
+}
+
+function removeQuestion(idx) {
+    newQuestions.splice(idx, 1);
+    renderQuestions();
+}
+
+function saveTest() {
+    const title = document.getElementById('testTitle').value.trim();
+    const desc = document.getElementById('testDesc').value.trim();
+    const icon = document.getElementById('testIcon').value;
+    
+    if (!title) return showToast('⚠️ Введите название теста');
+    if (newQuestions.length === 0) return showToast('⚠️ Добавьте хотя бы один вопрос');
+    
+    const validQuestions = newQuestions.filter(q => q.text.trim() && q.options.some(o => o.trim()));
+    if (validQuestions.length === 0) return showToast('⚠️ Заполните вопросы и варианты ответов');
+    
+    const test = {
+        id: nextTestId++,
+        title,
+        desc: desc || 'Тест без описания',
+        icon,
+        status: 'published',
+        questions: validQuestions.length,
+        passes: 0,
+        questionsList: validQuestions,
+        results: [
+            {min: 0, max: Math.floor(validQuestions.length / 3), title: "🌱 Начинающий", text: "У вас есть потенциал для роста!"},
+            {min: Math.floor(validQuestions.length / 3) + 1, max: Math.floor(validQuestions.length * 2 / 3), title: "⚖️ Средний уровень", text: "Хороший результат, но есть куда стремиться."},
+            {min: Math.floor(validQuestions.length * 2 / 3) + 1, max: validQuestions.length, title: "🏆 Эксперт", text: "Превосходно! Вы настоящий профессионал!"}
+        ]
+    };
+    
+    tests.push(test);
+    showToast('✅ Тест успешно создан!');
+    clearForm();
+    showPage('tests', document.querySelectorAll('.menu-item')[1]);
+}
+
+function clearForm() {
+    document.getElementById('testTitle').value = '';
+    document.getElementById('testDesc').value = '';
+    newQuestions = [];
+    renderQuestions();
+}
+
+function previewTest() {
+    if (newQuestions.length === 0) return showToast('⚠️ Добавьте вопросы');
+    showToast('👁 Режим предпросмотра (демо)');
+}
+
+// ПРОХОЖДЕНИЕ ТЕСТА
+function startTest(id) {
+    currentTest = tests.find(t => t.id === id);
+    if (!currentTest) return;
+    currentQuestion = 0;
+    answers = new Array(currentTest.questionsList.length).fill(null);
+    showPage('quiz', null);
+    renderQuizQuestion();
+}
+
+function renderQuizQuestion() {
+    const q = currentTest.questionsList[currentQuestion];
+    const progress = ((currentQuestion) / currentTest.questionsList.length) * 100;
+    document.getElementById('quizProgress').style.width = progress + '%';
+    
+    const isLast = currentQuestion === currentTest.questionsList.length - 1;
+    const inputType = q.type === 'multi' ? 'checkbox' : 'radio';
+    
+    let html = `
+        <div class="quiz-question-card">
+            <div class="quiz-q-number">Вопрос ${currentQuestion + 1} из ${currentTest.questionsList.length}</div>
+            <div class="quiz-q-text">${q.text}</div>
+            <div class="quiz-options">
+                ${q.options.map((opt, idx) => `
+                    <label class="quiz-option ${answers[currentQuestion] === idx ? 'selected' : ''}" onclick="selectAnswer(${idx})">
+                        <input type="${inputType}" name="answer" ${answers[currentQuestion] === idx ? 'checked' : ''}>
+                        <span>${opt}</span>
+                    </label>
+                `).join('')}
+            </div>
+            <div class="quiz-nav">
+                <button class="btn btn-ghost" ${currentQuestion === 0 ? 'disabled style="opacity:0.5"' : ''} onclick="prevQuestion()">← Назад</button>
+                <button class="btn btn-primary" onclick="${isLast ? 'finishTest()' : 'nextQuestion()'}">${isLast ? '✅ Завершить' : 'Далее →'}</button>
+            </div>
+        </div>
+    `;
+    document.getElementById('quizContent').innerHTML = html;
+}
+
+function selectAnswer(idx) {
+    answers[currentQuestion] = idx;
+    renderQuizQuestion();
+}
+
+function nextQuestion() {
+    if (answers[currentQuestion] === null) return showToast('⚠️ Выберите ответ');
+    currentQuestion++;
+    renderQuizQuestion();
+}
+
+function prevQuestion() {
+    if (currentQuestion > 0) {
+        currentQuestion--;
+        renderQuizQuestion();
+    }
+}
+
+function finishTest() {
+    if (answers[currentQuestion] === null) return showToast('⚠️ Выберите ответ');
+    
+    const score = answers.filter(a => a !== null).length;
+    const total = currentTest.questionsList.length;
+    const percent = Math.round((score / total) * 100);
+    
+    let result = currentTest.results[0];
+    for (let r of currentTest.results) {
+        if (score >= r.min && score <= r.max) {
+            result = r;
+            break;
+        }
+    }
+    
+    currentTest.passes++;
+    
+    document.getElementById('resultContent').innerHTML = `
+        <div class="result-icon">🎉</div>
+        <div class="result-title">${result.title}</div>
+        <div class="result-score">${percent}%</div>
+        <div class="result-text">${result.text}<br><br>Вы ответили на ${score} из ${total} вопросов</div>
+        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+            <button class="btn btn-primary" onclick="startTest(${currentTest.id})">🔄 Пройти еще раз</button>
+            <button class="btn btn-ghost" onclick="showPage('tests', document.querySelectorAll('.menu-item')[1])">📝 К тестам</button>
+        </div>
+    `;
+    showPage('result', null);
+}
+
+// СТАТИСТИКА
+function renderStats() {
+    const tbody = document.getElementById('statsBody');
+    tbody.innerHTML = tests.map(t => `
+        <tr>
+            <td><strong>${t.icon} ${t.title}</strong></td>
+            <td>${t.passes}</td>
+            <td>${70 + Math.floor(Math.random() * 25)}%</td>
+            <td>${getRandomDate()}</td>
+        </tr>
+    `).join('');
+}
+
+function renderResponses() {
+    const names = ['Алексей М.', 'Мария К.', 'Дмитрий С.', 'Ольга Н.', 'Иван П.'];
+    const tbody = document.getElementById('responsesBody');
+    tbody.innerHTML = tests.flatMap(t => 
+        Array.from({length: Math.min(t.passes, 3)}, (_, i) => ({
+            user: names[Math.floor(Math.random() * names.length)],
+            test: t.title,
+            score: 60 + Math.floor(Math.random() * 40) + '%',
+            date: getRandomDate()
+        }))
+    ).map(r => `
+        <tr>
+            <td><strong>${r.user}</strong></td>
+            <td>${r.test}</td>
+            <td><span class="test-status status-published">${r.score}</span></td>
+            <td>${r.date}</td>
+        </tr>
+    `).join('');
+}
+
+function getRandomDate() {
+    const days = Math.floor(Math.random() * 30);
+    const date = new Date();
+    date.setDate(date.getDate() - days);
+    return date.toLocaleDateString('ru-RU', {day: 'numeric', month: 'short', year: 'numeric'});
+}
+
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ЗАПУСК
+renderDashboard();
+</script>
+</body>
+</html>
