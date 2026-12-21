@@ -1,6 +1,6 @@
-# quizmaster-pro
+# quizmaster
 Конструктор тестов и опросов — Кейс №5
-# 🧪 QuizMaster Pro
+# 🧪 QuizMaster
 
 **Конструктор тестов и опросов** — Кейс №5
 
